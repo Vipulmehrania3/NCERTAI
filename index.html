@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scale=no">
+<title>NCERT AI Study Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- PDF.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<!-- KaTeX for math -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<!-- Marked.js for markdown -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+
+<style>
+:root {
+  --primary: #6C5CE7;
+  --primary-light: #a29bfe;
+  --primary-dark: #5f3dc4;
+  --accent: #00cec9;
+  --accent2: #fd79a8;
+  --bg-dark: #0a0a1a;
+  --bg-card: rgba(255,255,255,0.05);
+  --bg-glass: rgba(255,255,255,0.08);
+  --bg-glass2: rgba(255,255,255,0.12);
+  --text: #f0f0f5;
+  --text-dim: #8888aa;
+  --text-dimmer: #555577;
+  --border: rgba(255,255,255,0.1);
+  --border-light: rgba(255,255,255,0.15);
+  --success: #00b894;
+  --warning: #fdcb6e;
+  --danger: #e17055;
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-xs: 6px;
+}
+
+* {
+  margin: 0; padding: 0; box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary-dark) transparent;
+}
+
+*::-webkit-scrollbar { width: 4px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--primary-dark); border-radius: 4px; }
+
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  background: var(--bg-dark);
+  color: var(--text);
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  position: fixed;
+  top: 0; left: 0;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideOutLeft {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(-100%); }
+}
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideOutRight {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(100%); }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+@keyframes typing {
+  0% { opacity: 0.3; }
+  50% { opacity: 1; }
+  100% { opacity: 0.3; }
+}
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes gradientMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-in { animation: fadeIn 0.3s ease forwards; }
+.animate-scale { animation: scaleIn 0.3s ease forwards; }
+
+/* ===== BACKGROUND ===== */
+.bg-gradient {
+  position: fixed; inset: 0; z-index: 0;
+  background: 
+    radial-gradient(ellipse at 20% 20%, rgba(108,92,231,0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(0,206,201,0.1) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(253,121,168,0.05) 0%, transparent 50%),
+    var(--bg-dark);
+}
+
+/* ===== GLASS EFFECT ===== */
+.glass {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+}
+.glass-strong {
+  background: rgba(15,15,35,0.85);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  border: 1px solid var(--border-light);
+}
+
+/* ===== APP LAYOUT ===== */
+.app {
+  position: relative; z-index: 1;
+  height: 100dvh; width: 100%;
+  display: flex; flex-direction: column;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+/* ===== HEADER ===== */
+.header {
+  display: flex; align-items: center;
+  padding: 12px 16px;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(10,10,26,0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  z-index: 100;
+  min-height: 60px;
+}
+.header-btn {
+  width: 40px; height: 40px;
+  border: none; background: var(--bg-glass);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.header-btn:active { transform: scale(0.92); background: var(--bg-glass2); }
+.header-title {
+  flex: 1;
+  display: flex; flex-direction: column;
+  min-width: 0;
+}
+.header-title h1 {
+  font-size: 16px; font-weight: 700;
+  background: linear-gradient(135deg, var(--primary-light), var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.header-title .subtitle {
+  font-size: 11px; color: var(--text-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.model-badge {
+  font-size: 10px;
+  padding: 3px 8px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border-radius: 20px;
+  color: white;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.sidebar-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0;
+  width: 300px; max-width: 85vw;
+  z-index: 201;
+  display: flex; flex-direction: column;
+  transform: translateX(-100%);
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  background: rgba(12,12,30,0.95);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  border-right: 1px solid var(--border);
+}
+.sidebar.active { transform: translateX(0); }
+.sidebar-header {
+  padding: 20px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sidebar-header h2 {
+  font-size: 18px; font-weight: 700;
+  background: linear-gradient(135deg, var(--primary-light), var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.new-chat-btn {
+  padding: 8px 16px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border: none; border-radius: var(--radius-sm);
+  color: white; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; gap: 6px;
+}
+.new-chat-btn:active { transform: scale(0.95); }
+.sidebar-section {
+  padding: 12px 16px 6px;
+  font-size: 11px; font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.history-list {
+  flex: 1; overflow-y: auto;
+  padding: 0 8px;
+}
+.history-item {
+  padding: 12px;
+  margin: 2px 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex; align-items: center; gap: 10px;
+  position: relative;
+}
+.history-item:active, .history-item.active {
+  background: var(--bg-glass2);
+}
+.history-item .icon {
+  font-size: 14px; color: var(--primary-light);
+  flex-shrink: 0;
+}
+.history-item .text {
+  flex: 1; min-width: 0;
+}
+.history-item .title {
+  font-size: 13px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.history-item .time {
+  font-size: 10px; color: var(--text-dimmer); margin-top: 2px;
+}
+.history-item .delete-btn {
+  opacity: 0; width: 28px; height: 28px;
+  border: none; background: rgba(225,112,85,0.2);
+  color: var(--danger); border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; cursor: pointer;
+  transition: all 0.2s; flex-shrink: 0;
+}
+.history-item:hover .delete-btn,
+.history-item:active .delete-btn { opacity: 1; }
+.sidebar-footer {
+  padding: 16px;
+  border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.sidebar-footer-btn {
+  padding: 10px 14px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Inter', sans-serif;
+}
+.sidebar-footer-btn:active { background: var(--bg-glass2); transform: scale(0.98); }
+.sidebar-footer-btn i { color: var(--primary-light); width: 18px; text-align: center; }
+
+/* ===== SETTINGS PANEL ===== */
+.settings-panel {
+  position: fixed; inset: 0;
+  z-index: 300;
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+}
+.settings-panel.active { opacity: 1; pointer-events: auto; }
+.settings-backdrop {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.6);
+}
+.settings-content {
+  position: relative;
+  width: 100%; max-width: 500px;
+  max-height: 90dvh;
+  background: rgba(15,15,35,0.97);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  border: 1px solid var(--border-light);
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+  transform: translateY(100%);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.settings-panel.active .settings-content { transform: translateY(0); }
+.settings-handle {
+  width: 40px; height: 4px;
+  background: var(--text-dimmer);
+  border-radius: 2px;
+  margin: 12px auto 0;
+}
+.settings-header {
+  padding: 16px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.settings-header h2 { font-size: 18px; font-weight: 700; }
+.settings-close {
+  width: 36px; height: 36px;
+  border: none; background: var(--bg-glass);
+  color: var(--text); border-radius: 50%;
+  font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.settings-body {
+  flex: 1; overflow-y: auto;
+  padding: 20px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+.setting-group {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.setting-group label {
+  font-size: 13px; font-weight: 600; color: var(--text-dim);
+  display: flex; align-items: center; gap: 8px;
+}
+.setting-group label i { color: var(--primary-light); }
+.setting-input {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 14px;
+  font-family: 'Inter', monospace;
+  transition: border-color 0.2s;
+  outline: none;
+}
+.setting-input:focus { border-color: var(--primary); }
+.setting-input::placeholder { color: var(--text-dimmer); }
+.setting-select {
+  width: 100%;
+  padding: 12px 14px;
+  background: rgba(15,15,35,0.9);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238888aa' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  cursor: pointer;
+}
+.setting-select:focus { border-color: var(--primary); }
+.setting-note {
+  font-size: 11px; color: var(--text-dimmer);
+  line-height: 1.5;
+}
+.save-settings-btn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border: none; border-radius: var(--radius-sm);
+  color: white; font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+  font-family: 'Inter', sans-serif;
+}
+.save-settings-btn:active { transform: scale(0.98); }
+
+/* ===== NCERT LIBRARY ===== */
+.library-panel {
+  position: fixed; inset: 0;
+  z-index: 300;
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+}
+.library-panel.active { opacity: 1; pointer-events: auto; }
+.library-content {
+  position: relative;
+  width: 100%; max-width: 500px;
+  max-height: 90dvh;
+  background: rgba(15,15,35,0.97);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  border: 1px solid var(--border-light);
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+  transform: translateY(100%);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.library-panel.active .library-content { transform: translateY(0); }
+.library-body {
+  flex: 1; overflow-y: auto;
+  padding: 20px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.upload-zone {
+  border: 2px dashed var(--border-light);
+  border-radius: var(--radius);
+  padding: 30px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  background: var(--bg-glass);
+}
+.upload-zone:active { border-color: var(--primary); background: rgba(108,92,231,0.1); }
+.upload-zone i { font-size: 36px; color: var(--primary-light); margin-bottom: 12px; }
+.upload-zone h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.upload-zone p { font-size: 12px; color: var(--text-dim); }
+.pdf-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  animation: fadeIn 0.3s ease;
+}
+.pdf-item .pdf-icon {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--danger), #e74c3c);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: white; flex-shrink: 0;
+}
+.pdf-item .pdf-info {
+  flex: 1; min-width: 0;
+}
+.pdf-item .pdf-name {
+  font-size: 13px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pdf-item .pdf-meta {
+  font-size: 11px; color: var(--text-dim); margin-top: 2px;
+}
+.pdf-item .pdf-status {
+  font-size: 10px; padding: 2px 8px;
+  border-radius: 10px; font-weight: 600;
+}
+.pdf-item .pdf-status.ready { background: rgba(0,184,148,0.2); color: var(--success); }
+.pdf-item .pdf-status.processing { background: rgba(253,203,110,0.2); color: var(--warning); }
+.pdf-item .pdf-remove {
+  width: 32px; height: 32px;
+  border: none; background: rgba(225,112,85,0.15);
+  color: var(--danger); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 14px; flex-shrink: 0;
+}
+.pdf-progress {
+  width: 100%; height: 3px;
+  background: var(--bg-glass2);
+  border-radius: 2px;
+  margin-top: 6px; overflow: hidden;
+}
+.pdf-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+
+/* ===== CHAT AREA ===== */
+.chat-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-behavior: smooth;
+}
+
+/* Welcome Screen */
+.welcome {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 20px;
+  text-align: center;
+  gap: 20px;
+  animation: fadeIn 0.5s ease;
+}
+.welcome-icon {
+  width: 80px; height: 80px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border-radius: 24px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px;
+  animation: float 3s ease-in-out infinite;
+  box-shadow: 0 10px 40px rgba(108,92,231,0.3);
+}
+.welcome h2 {
+  font-size: 22px; font-weight: 700;
+  background: linear-gradient(135deg, var(--text), var(--primary-light));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.welcome p { font-size: 14px; color: var(--text-dim); max-width: 300px; line-height: 1.6; }
+.quick-actions {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; width: 100%; max-width: 340px;
+}
+.quick-action {
+  padding: 14px 12px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+  font-family: 'Inter', sans-serif;
+  color: var(--text);
+}
+.quick-action:active { background: var(--bg-glass2); transform: scale(0.97); }
+.quick-action i {
+  font-size: 18px; margin-bottom: 6px;
+  display: block;
+}
+.quick-action span { font-size: 12px; font-weight: 500; line-height: 1.4; }
+
+/* Messages */
+.message {
+  display: flex; gap: 10px;
+  animation: fadeIn 0.3s ease;
+  max-width: 100%;
+}
+.message.user { flex-direction: row-reverse; }
+.message-avatar {
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.message.assistant .message-avatar {
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  color: white;
+}
+.message.user .message-avatar {
+  background: linear-gradient(135deg, var(--accent2), #e84393);
+  color: white;
+}
+.message-bubble {
+  max-width: 85%;
+  min-width: 60px;
+  position: relative;
+}
+.message.user .message-bubble {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border-radius: var(--radius) var(--radius-xs) var(--radius) var(--radius);
+  padding: 12px 16px;
+}
+.message.user .message-bubble p { font-size: 14px; line-height: 1.6; }
+.message.assistant .message-bubble {
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs) var(--radius) var(--radius) var(--radius);
+  padding: 14px 16px;
+}
+.message-content { font-size: 14px; line-height: 1.7; word-wrap: break-word; }
+.message-content p { margin-bottom: 8px; }
+.message-content p:last-child { margin-bottom: 0; }
+.message-content h1, .message-content h2, .message-content h3 {
+  margin: 12px 0 8px; font-weight: 700;
+}
+.message-content h1 { font-size: 18px; }
+.message-content h2 { font-size: 16px; }
+.message-content h3 { font-size: 15px; }
+.message-content ul, .message-content ol {
+  margin: 8px 0; padding-left: 20px;
+}
+.message-content li { margin: 4px 0; }
+.message-content code {
+  background: rgba(108,92,231,0.2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: 'Courier New', monospace;
+}
+.message-content pre {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  padding: 12px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.message-content pre code {
+  background: none; padding: 0;
+}
+.message-content blockquote {
+  border-left: 3px solid var(--primary);
+  padding-left: 12px;
+  margin: 8px 0;
+  color: var(--text-dim);
+}
+.message-content strong { color: var(--primary-light); }
+.message-content table {
+  width: 100%; border-collapse: collapse;
+  margin: 8px 0;
+}
+.message-content th, .message-content td {
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  font-size: 13px;
+  text-align: left;
+}
+.message-content th {
+  background: var(--bg-glass);
+  font-weight: 600;
+}
+
+/* Message Actions */
+.message-actions {
+  display: flex; gap: 4px;
+  margin-top: 8px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.message:hover .message-actions,
+.message:active .message-actions { opacity: 1; }
+.msg-action-btn {
+  padding: 4px 10px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-dim);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex; align-items: center; gap: 4px;
+  font-family: 'Inter', sans-serif;
+}
+.msg-action-btn:active { background: var(--bg-glass2); color: var(--text); }
+.msg-action-btn.copied { color: var(--success); border-color: var(--success); }
+
+/* Chemistry Structure */
+.chem-structure {
+  display: inline-block;
+  background: rgba(255,255,255,0.95);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 8px 0;
+  border: 1px solid var(--border);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.chem-structure svg {
+  max-width: 100%;
+  height: auto;
+}
+.chem-structure-label {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  color: #333;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+/* Typing Indicator */
+.typing-indicator {
+  display: flex; align-items: center; gap: 10px;
+  animation: fadeIn 0.3s ease;
+}
+.typing-dots {
+  display: flex; gap: 4px;
+  padding: 16px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs) var(--radius) var(--radius) var(--radius);
+}
+.typing-dots span {
+  width: 8px; height: 8px;
+  background: var(--primary-light);
+  border-radius: 50%;
+  animation: typing 1.4s ease-in-out infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+/* NCERT Reference Tag */
+.ncert-ref {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: rgba(108,92,231,0.15);
+  border: 1px solid rgba(108,92,231,0.3);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary-light);
+  margin: 4px 2px;
+}
+.ncert-ref i { font-size: 10px; }
+
+/* ===== INPUT AREA ===== */
+.input-area {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: rgba(10,10,26,0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.ncert-context {
+  display: flex; gap: 8px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.ncert-context::-webkit-scrollbar { display: none; }
+.ncert-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 12px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Inter', sans-serif;
+  color: var(--text);
+  flex-shrink: 0;
+}
+.ncert-chip:active { background: var(--bg-glass2); }
+.ncert-chip.active {
+  background: rgba(108,92,231,0.2);
+  border-color: var(--primary);
+  color: var(--primary-light);
+}
+.ncert-chip i { font-size: 10px; }
+.input-row {
+  display: flex; gap: 10px; align-items: flex-end;
+}
+.input-wrapper {
+  flex: 1;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px;
+  transition: border-color 0.2s;
+  display: flex; align-items: flex-end;
+}
+.input-wrapper:focus-within { border-color: var(--primary); }
+.chat-input {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+  padding: 10px 12px;
+  resize: none;
+  outline: none;
+  max-height: 120px;
+  line-height: 1.5;
+}
+.chat-input::placeholder { color: var(--text-dimmer); }
+.send-btn {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.send-btn:active { transform: scale(0.92); }
+.send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.send-btn.stop { background: linear-gradient(135deg, var(--danger), #c0392b); }
+
+/* ===== TOAST ===== */
+.toast-container {
+  position: fixed;
+  top: 70px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+.toast {
+  padding: 10px 20px;
+  background: rgba(15,15,35,0.95);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  animation: fadeIn 0.3s ease;
+  pointer-events: auto;
+  display: flex; align-items: center; gap: 8px;
+  box-shadow: var(--shadow);
+}
+.toast.success { border-color: var(--success); }
+.toast.success i { color: var(--success); }
+.toast.error { border-color: var(--danger); }
+.toast.error i { color: var(--danger); }
+.toast.info { border-color: var(--primary); }
+.toast.info i { color: var(--primary-light); }
+
+/* ===== KATEX OVERRIDES ===== */
+.katex { font-size: 1em; }
+.katex-display { margin: 10px 0; overflow-x: auto; overflow-y: hidden; }
+
+/* ===== CONTEXT SEARCH INDICATOR ===== */
+.search-indicator {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px;
+  background: rgba(108,92,231,0.1);
+  border: 1px solid rgba(108,92,231,0.2);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--primary-light);
+  animation: fadeIn 0.3s ease;
+}
+.search-indicator i { animation: pulse 1.5s infinite; }
+
+/* Responsive for larger screens */
+@media (min-width: 500px) {
+  .app { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+}
+</style>
+</head>
+<body>
+<div class="bg-gradient"></div>
+
+<div class="app" id="app">
+  <!-- HEADER -->
+  <div class="header">
+    <button class="header-btn" onclick="toggleSidebar()" aria-label="Menu">
+      <i class="fas fa-bars"></i>
+    </button>
+    <div class="header-title">
+      <h1>NCERT AI Assistant</h1>
+      <div class="subtitle" id="headerSubtitle">Upload NCERTs & start asking!</div>
+    </div>
+    <span class="model-badge" id="modelBadge">No Model</span>
+    <button class="header-btn" onclick="toggleLibrary()" aria-label="Library">
+      <i class="fas fa-book"></i>
+    </button>
+  </div>
+
+  <!-- CHAT AREA -->
+  <div class="chat-area" id="chatArea">
+    <div class="welcome" id="welcomeScreen">
+      <div class="welcome-icon">📚</div>
+      <h2>NCERT Study Assistant</h2>
+      <p>Upload your NCERT PDFs, configure your AI, and ask anything from your textbooks. Get detailed explanations with structures & equations!</p>
+      <div class="quick-actions">
+        <button class="quick-action" onclick="quickAsk('Explain the concept of chemical bonding from Chapter 4 of Class 11 Chemistry NCERT')">
+          <i class="fas fa-flask" style="color: var(--accent)"></i>
+          <span>Chemical Bonding</span>
+        </button>
+        <button class="quick-action" onclick="quickAsk('Derive Newton\'s second law of motion and explain with examples from Class 11 Physics')">
+          <i class="fas fa-atom" style="color: var(--primary-light)"></i>
+          <span>Newton's Laws</span>
+        </button>
+        <button class="quick-action" onclick="quickAsk('Explain cell division - mitosis and meiosis from Class 11 Biology NCERT')">
+          <i class="fas fa-dna" style="color: var(--success)"></i>
+          <span>Cell Division</span>
+        </button>
+        <button class="quick-action" onclick="quickAsk('Explain integration by parts with solved examples from Class 12 Maths')">
+          <i class="fas fa-square-root-alt" style="color: var(--warning)"></i>
+          <span>Integration</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INPUT AREA -->
+  <div class="input-area">
+    <div class="ncert-context" id="ncertContext"></div>
+    <div class="input-row">
+      <div class="input-wrapper">
+        <textarea class="chat-input" id="chatInput" placeholder="Ask anything from your NCERTs..." rows="1"
+          oninput="autoResize(this)" onkeydown="handleKeyDown(event)"></textarea>
+      </div>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" aria-label="Send">
+        <i class="fas fa-paper-plane"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h2>💬 Chats</h2>
+    <button class="new-chat-btn" onclick="newChat()">
+      <i class="fas fa-plus"></i> New
+    </button>
+  </div>
+  <div class="sidebar-section">History</div>
+  <div class="history-list" id="historyList"></div>
+  <div class="sidebar-footer">
+    <button class="sidebar-footer-btn" onclick="toggleLibrary(); toggleSidebar();">
+      <i class="fas fa-book-open"></i> NCERT Library
+    </button>
+    <button class="sidebar-footer-btn" onclick="toggleSettings(); toggleSidebar();">
+      <i class="fas fa-cog"></i> API Settings
+    </button>
+    <button class="sidebar-footer-btn" onclick="exportChats()">
+      <i class="fas fa-download"></i> Export All Chats
+    </button>
+    <button class="sidebar-footer-btn" onclick="clearAllData()" style="color: var(--danger)">
+      <i class="fas fa-trash"></i> Clear All Data
+    </button>
+  </div>
+</div>
+
+<!-- SETTINGS PANEL -->
+<div class="settings-panel" id="settingsPanel">
+  <div class="settings-backdrop" onclick="toggleSettings()"></div>
+  <div class="settings-content">
+    <div class="settings-handle"></div>
+    <div class="settings-header">
+      <h2>⚙️ API Settings</h2>
+      <button class="settings-close" onclick="toggleSettings()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="settings-body">
+      <div class="setting-group">
+        <label><i class="fas fa-server"></i> AI Provider</label>
+        <select class="setting-select" id="providerSelect" onchange="onProviderChange()">
+          <option value="openrouter">OpenRouter (DeepSeek, GPT, Claude, etc.)</option>
+          <option value="gemini">Google Gemini (Free Tier)</option>
+          <option value="groq">Groq (Free, Fast)</option>
+        </select>
+      </div>
+
+      <div class="setting-group" id="openrouterSettings">
+        <label><i class="fas fa-key"></i> OpenRouter API Key</label>
+        <input type="password" class="setting-input" id="openrouterKey" placeholder="sk-or-v1-..." />
+        <div class="setting-note">Get your key from <strong>openrouter.ai</strong>. Supports DeepSeek, GPT-4, Claude, Llama, etc.</div>
+        <label style="margin-top:8px"><i class="fas fa-robot"></i> Model</label>
+        <select class="setting-select" id="openrouterModel">
+          <option value="deepseek/deepseek-chat">DeepSeek Chat (Cheap & Smart)</option>
+          <option value="deepseek/deepseek-r1">DeepSeek R1 (Reasoning)</option>
+          <option value="meta-llama/llama-3.1-8b-instruct:free">Llama 3.1 8B (Free)</option>
+          <option value="google/gemini-2.0-flash-exp:free">Gemini 2.0 Flash (Free via OR)</option>
+          <option value="microsoft/phi-3-mini-128k-instruct:free">Phi-3 Mini (Free)</option>
+          <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
+          <option value="openai/gpt-4o">GPT-4o</option>
+          <option value="anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet</option>
+          <option value="qwen/qwen-2.5-72b-instruct">Qwen 2.5 72B</option>
+        </select>
+      </div>
+
+      <div class="setting-group" id="geminiSettings" style="display:none">
+        <label><i class="fas fa-key"></i> Gemini API Key</label>
+        <input type="password" class="setting-input" id="geminiKey" placeholder="AIza..." />
+        <div class="setting-note">Get free API key from <strong>aistudio.google.com</strong></div>
+        <label style="margin-top:8px"><i class="fas fa-robot"></i> Model</label>
+        <select class="setting-select" id="geminiModel">
+          <option value="gemini-2.0-flash">Gemini 2.0 Flash (Free)</option>
+          <option value="gemini-1.5-flash">Gemini 1.5 Flash (Free)</option>
+          <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+        </select>
+      </div>
+
+      <div class="setting-group" id="groqSettings" style="display:none">
+        <label><i class="fas fa-key"></i> Groq API Key</label>
+        <input type="password" class="setting-input" id="groqKey" placeholder="gsk_..." />
+        <div class="setting-note">Get free key from <strong>console.groq.com</strong></div>
+        <label style="margin-top:8px"><i class="fas fa-robot"></i> Model</label>
+        <select class="setting-select" id="groqModel">
+          <option value="llama-3.1-70b-versatile">Llama 3.1 70B</option>
+          <option value="llama-3.1-8b-instant">Llama 3.1 8B (Fast)</option>
+          <option value="mixtral-8x7b-32768">Mixtral 8x7B</option>
+          <option value="gemma2-9b-it">Gemma 2 9B</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <label><i class="fas fa-sliders-h"></i> System Prompt (Optional)</label>
+        <textarea class="setting-input" id="systemPrompt" rows="3" placeholder="Custom instructions for the AI..."
+          style="resize:vertical; min-height: 60px;"></textarea>
+      </div>
+
+      <button class="save-settings-btn" onclick="saveSettings()">
+        <i class="fas fa-check"></i> Save Settings
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- LIBRARY PANEL -->
+<div class="library-panel" id="libraryPanel">
+  <div class="settings-backdrop" onclick="toggleLibrary()"></div>
+  <div class="library-content">
+    <div class="settings-handle"></div>
+    <div class="settings-header">
+      <h2>📚 NCERT Library</h2>
+      <button class="settings-close" onclick="toggleLibrary()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="library-body" id="libraryBody">
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('pdfInput').click()">
+        <i class="fas fa-cloud-upload-alt"></i>
+        <h3>Upload NCERT PDFs</h3>
+        <p>Tap to select PDF files (up to 10)</p>
+      </div>
+      <input type="file" id="pdfInput" accept=".pdf" multiple style="display:none" onchange="handlePDFUpload(event)">
+      <div id="pdfList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ===== GLOBAL STATE =====
+const State = {
+  chats: {},
+  currentChatId: null,
+  ncerts: {},
+  settings: {
+    provider: 'openrouter',
+    openrouterKey: '',
+    openrouterModel: 'deepseek/deepseek-chat',
+    geminiKey: '',
+    geminiModel: 'gemini-2.0-flash',
+    groqKey: '',
+    groqModel: 'llama-3.1-70b-versatile',
+    systemPrompt: ''
+  },
+  activeNCERT: null,
+  isGenerating: false,
+  abortController: null
+};
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  loadState();
+  renderHistory();
+  renderNCERTChips();
+  renderPDFList();
+  updateModelBadge();
+
+  if (State.currentChatId && State.chats[State.currentChatId]) {
+    renderChat(State.currentChatId);
+  }
+});
+
+// ===== PERSISTENCE =====
+function saveState() {
+  try {
+    const s = {
+      chats: State.chats,
+      currentChatId: State.currentChatId,
+      settings: State.settings,
+      ncerts: {},
+      activeNCERT: State.activeNCERT
+    };
+    // Save NCERT metadata only (text stored separately)
+    for (const [id, ncert] of Object.entries(State.ncerts)) {
+      s.ncerts[id] = { name: ncert.name, pages: ncert.pages, chapters: ncert.chapters, size: ncert.size };
+    }
+    localStorage.setItem('ncert_ai_state', JSON.stringify(s));
+  } catch(e) {
+    console.warn('Save failed:', e);
+  }
+}
+
+function loadState() {
+  try {
+    const data = JSON.parse(localStorage.getItem('ncert_ai_state') || '{}');
+    if (data.chats) State.chats = data.chats;
+    if (data.currentChatId) State.currentChatId = data.currentChatId;
+    if (data.settings) State.settings = { ...State.settings, ...data.settings };
+    if (data.activeNCERT) State.activeNCERT = data.activeNCERT;
+    if (data.ncerts) {
+      for (const [id, meta] of Object.entries(data.ncerts)) {
+        const text = localStorage.getItem('ncert_text_' + id);
+        if (text) {
+          State.ncerts[id] = { ...meta, text };
+        }
+      }
+    }
+    // Restore settings UI
+    document.getElementById('providerSelect').value = State.settings.provider;
+    document.getElementById('openrouterKey').value = State.settings.openrouterKey;
+    document.getElementById('openrouterModel').value = State.settings.openrouterModel;
+    document.getElementById('geminiKey').value = State.settings.geminiKey;
+    document.getElementById('geminiModel').value = State.settings.geminiModel;
+    document.getElementById('groqKey').value = State.settings.groqKey;
+    document.getElementById('groqModel').value = State.settings.groqModel;
+    document.getElementById('systemPrompt').value = State.settings.systemPrompt;
+    onProviderChange();
+  } catch(e) {
+    console.warn('Load failed:', e);
+  }
+}
+
+// ===== SIDEBAR =====
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('active');
+  document.getElementById('sidebarOverlay').classList.toggle('active');
+}
+
+// ===== SETTINGS =====
+function toggleSettings() {
+  document.getElementById('settingsPanel').classList.toggle('active');
+}
+
+function onProviderChange() {
+  const p = document.getElementById('providerSelect').value;
+  document.getElementById('openrouterSettings').style.display = p === 'openrouter' ? '' : 'none';
+  document.getElementById('geminiSettings').style.display = p === 'gemini' ? '' : 'none';
+  document.getElementById('groqSettings').style.display = p === 'groq' ? '' : 'none';
+}
+
+function saveSettings() {
+  State.settings.provider = document.getElementById('providerSelect').value;
+  State.settings.openrouterKey = document.getElementById('openrouterKey').value.trim();
+  State.settings.openrouterModel = document.getElementById('openrouterModel').value;
+  State.settings.geminiKey = document.getElementById('geminiKey').value.trim();
+  State.settings.geminiModel = document.getElementById('geminiModel').value;
+  State.settings.groqKey = document.getElementById('groqKey').value.trim();
+  State.settings.groqModel = document.getElementById('groqModel').value;
+  State.settings.systemPrompt = document.getElementById('systemPrompt').value.trim();
+  saveState();
+  updateModelBadge();
+  toggleSettings();
+  showToast('Settings saved!', 'success');
+}
+
+function updateModelBadge() {
+  const badge = document.getElementById('modelBadge');
+  const p = State.settings.provider;
+  let model = '';
+  if (p === 'openrouter') model = State.settings.openrouterModel.split('/').pop();
+  else if (p === 'gemini') model = State.settings.geminiModel;
+  else if (p === 'groq') model = State.settings.groqModel;
+  badge.textContent = model ? model.substring(0, 16) : 'No Model';
+}
+
+// ===== LIBRARY =====
+function toggleLibrary() {
+  document.getElementById('libraryPanel').classList.toggle('active');
+}
+
+async function handlePDFUpload(event) {
+  const files = Array.from(event.target.files);
+  const totalExisting = Object.keys(State.ncerts).length;
+
+  if (totalExisting + files.length > 10) {
+    showToast('Maximum 10 PDFs allowed!', 'error');
+    return;
+  }
+
+  for (const file of files) {
+    if (file.type !== 'application/pdf') {
+      showToast(`${file.name} is not a PDF`, 'error');
+      continue;
+    }
+    const id = 'pdf_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+    State.ncerts[id] = {
+      name: file.name.replace('.pdf', ''),
+      pages: 0,
+      chapters: [],
+      text: '',
+      size: (file.size / (1024 * 1024)).toFixed(1) + ' MB',
+      processing: true
+    };
+    renderPDFList();
+    renderNCERTChips();
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      State.ncerts[id].pages = pdf.numPages;
+      let fullText = '';
+      const chapters = [];
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const pageText = content.items.map(item => item.str).join(' ');
+        fullText += `\n[Page ${i}]\n${pageText}\n`;
+
+        // Detect chapters
+        const chapterMatch = pageText.match(/Chapter\s+(\d+)/i);
+        if (chapterMatch && !chapters.includes('Chapter ' + chapterMatch[1])) {
+          chapters.push('Chapter ' + chapterMatch[1]);
+        }
+        // Update progress
+        State.ncerts[id].progress = Math.round((i / pdf.numPages) * 100);
+        renderPDFList();
+      }
+
+      State.ncerts[id].text = fullText;
+      State.ncerts[id].chapters = chapters;
+      State.ncerts[id].processing = false;
+      delete State.ncerts[id].progress;
+
+      // Save text separately
+      try {
+        localStorage.setItem('ncert_text_' + id, fullText);
+      } catch(e) {
+        // Text too large for localStorage; keep in memory
+        console.warn('Text too large for localStorage, keeping in memory only');
+      }
+
+      renderPDFList();
+      renderNCERTChips();
+      saveState();
+      showToast(`"${State.ncerts[id].name}" loaded! (${pdf.numPages} pages)`, 'success');
+
+    } catch(err) {
+      console.error('PDF parse error:', err);
+      State.ncerts[id].processing = false;
+      State.ncerts[id].error = true;
+      renderPDFList();
+      showToast(`Failed to parse ${file.name}`, 'error');
+    }
+  }
+  event.target.value = '';
+}
+
+function removePDF(id) {
+  delete State.ncerts[id];
+  localStorage.removeItem('ncert_text_' + id);
+  if (State.activeNCERT === id) State.activeNCERT = null;
+  renderPDFList();
+  renderNCERTChips();
+  saveState();
+  showToast('PDF removed', 'info');
+}
+
+function renderPDFList() {
+  const list = document.getElementById('pdfList');
+  list.innerHTML = '';
+  for (const [id, ncert] of Object.entries(State.ncerts)) {
+    const div = document.createElement('div');
+    div.className = 'pdf-item';
+    div.innerHTML = `
+      <div class="pdf-icon"><i class="fas fa-file-pdf"></i></div>
+      <div class="pdf-info">
+        <div class="pdf-name">${ncert.name}</div>
+        <div class="pdf-meta">${ncert.pages} pages • ${ncert.size}${ncert.chapters.length ? ' • ' + ncert.chapters.length + ' chapters' : ''}</div>
+        ${ncert.processing ? `<div class="pdf-progress"><div class="pdf-progress-bar" style="width:${ncert.progress || 0}%"></div></div>` : ''}
+      </div>
+      <span class="pdf-status ${ncert.processing ? 'processing' : ncert.error ? '' : 'ready'}">${ncert.processing ? 'Processing...' : ncert.error ? '❌ Error' : '✓ Ready'}</span>
+      <button class="pdf-remove" onclick="removePDF('${id}')"><i class="fas fa-trash"></i></button>
+    `;
+    list.appendChild(div);
+  }
+}
+
+function renderNCERTChips() {
+  const container = document.getElementById('ncertContext');
+  container.innerHTML = '';
+  const keys = Object.keys(State.ncerts);
+  if (keys.length === 0) return;
+
+  // "All NCERTs" chip
+  const allChip = document.createElement('button');
+  allChip.className = 'ncert-chip' + (State.activeNCERT === null ? ' active' : '');
+  allChip.innerHTML = '<i class="fas fa-books"></i> All NCERTs';
+  allChip.onclick = () => { State.activeNCERT = null; renderNCERTChips(); saveState(); };
+  container.appendChild(allChip);
+
+  for (const [id, ncert] of Object.entries(State.ncerts)) {
+    if (ncert.processing) continue;
+    const chip = document.createElement('button');
+    chip.className = 'ncert-chip' + (State.activeNCERT === id ? ' active' : '');
+    chip.innerHTML = `<i class="fas fa-book"></i> ${ncert.name.substring(0, 20)}`;
+    chip.onclick = () => {
+      State.activeNCERT = State.activeNCERT === id ? null : id;
+      renderNCERTChips();
+      saveState();
+    };
+    container.appendChild(chip);
+  }
+}
+
+// ===== NCERT CONTEXT SEARCH ALGORITHM =====
+function searchNCERTs(query) {
+  const results = [];
+  const queryLower = query.toLowerCase();
+  const keywords = queryLower.split(/\s+/).filter(w => w.length > 2);
+
+  const ncertsToSearch = State.activeNCERT
+    ? { [State.activeNCERT]: State.ncerts[State.activeNCERT] }
+    : State.ncerts;
+
+  for (const [id, ncert] of Object.entries(ncertsToSearch)) {
+    if (!ncert.text || ncert.processing) continue;
+
+    const pages = ncert.text.split(/\[Page \d+\]/);
+    const pageNumbers = ncert.text.match(/\[Page (\d+)\]/g) || [];
+
+    for (let i = 0; i < pages.length; i++) {
+      const pageText = pages[i];
+      if (!pageText.trim()) continue;
+
+      let score = 0;
+      const pageLower = pageText.toLowerCase();
+
+      // Exact phrase match
+      if (pageLower.includes(queryLower)) score += 50;
+
+      // Keyword matches
+      for (const kw of keywords) {
+        const regex = new RegExp(kw, 'gi');
+        const matches = pageLower.match(regex);
+        if (matches) score += matches.length * 3;
+      }
+
+      // Chapter match boost
+      const chapterMatch = query.match(/chapter\s*(\d+)/i);
+      if (chapterMatch && pageLower.includes('chapter ' + chapterMatch[1])) {
+        score += 100;
+      }
+
+      if (score > 5) {
+        const pageNum = pageNumbers[i - 1] ? pageNumbers[i - 1].match(/\d+/)[0] : i;
+        results.push({
+          ncertName: ncert.name,
+          ncertId: id,
+          page: pageNum,
+          text: pageText.substring(0, 2000),
+          score
+        });
+      }
+    }
+  }
+
+  results.sort((a, b) => b.score - a.score);
+  return results.slice(0, 6);
+}
+
+// ===== CHAT MANAGEMENT =====
+function newChat() {
+  const id = 'chat_' + Date.now();
+  State.chats[id] = {
+    id,
+    title: 'New Chat',
+    messages: [],
+    created: Date.now()
+  };
+  State.currentChatId = id;
+  saveState();
+  renderHistory();
+  renderChat(id);
+  toggleSidebar();
+}
+
+function loadChat(id) {
+  State.currentChatId = id;
+  saveState();
+  renderChat(id);
+  renderHistory();
+  toggleSidebar();
+}
+
+function deleteChat(id, e) {
+  e.stopPropagation();
+  delete State.chats[id];
+  if (State.currentChatId === id) {
+    const keys = Object.keys(State.chats);
+    State.currentChatId = keys.length ? keys[keys.length - 1] : null;
+  }
+  saveState();
+  renderHistory();
+  if (State.currentChatId) renderChat(State.currentChatId);
+  else showWelcome();
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  list.innerHTML = '';
+  const sorted = Object.values(State.chats).sort((a, b) => b.created - a.created);
+  if (sorted.length === 0) {
+    list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-dimmer);font-size:13px">No chats yet</div>';
+    return;
+  }
+  for (const chat of sorted) {
+    const div = document.createElement('div');
+    div.className = 'history-item' + (chat.id === State.currentChatId ? ' active' : '');
+    const timeAgo = getTimeAgo(chat.created);
+    div.innerHTML = `
+      <span class="icon"><i class="fas fa-comment"></i></span>
+      <div class="text">
+        <div class="title">${escapeHTML(chat.title)}</div>
+        <div class="time">${timeAgo}</div>
+      </div>
+      <button class="delete-btn" onclick="deleteChat('${chat.id}', event)"><i class="fas fa-trash"></i></button>
+    `;
+    div.onclick = () => loadChat(chat.id);
+    list.appendChild(div);
+  }
+}
+
+function getTimeAgo(ts) {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return mins + 'm ago';
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return hrs + 'h ago';
+  const days = Math.floor(hrs / 24);
+  return days + 'd ago';
+}
+
+// ===== RENDER CHAT =====
+function showWelcome() {
+  const area = document.getElementById('chatArea');
+  area.innerHTML = `
+    <div class="welcome" id="welcomeScreen">
+      <div class="welcome-icon">📚</div>
+      <h2>NCERT Study Assistant</h2>
+      <p>Upload your NCERT PDFs, configure your AI, and ask anything from your textbooks!</p>
+      <div class="quick-actions">
+        <button class="quick-action" onclick="quickAsk('Explain chemical bonding from NCERT')">
+          <i class="fas fa-flask" style="color:var(--accent)"></i><span>Chemical Bonding</span>
+        </button>
+        <button class="quick-action" onclick="quickAsk('Derive Newton\\'s second law with examples')">
+          <i class="fas fa-atom" style="color:var(--primary-light)"></i><span>Newton's Laws</span>
+        </button>
+        <button class="quick-action" onclick="quickAsk('Explain cell division - mitosis and meiosis')">
+          <i class="fas fa-dna" style="color:var(--success)"></i><span>Cell Division</span>
+        </button>
+        <button class="quick-action" onclick="quickAsk('Solve integration by parts examples')">
+          <i class="fas fa-square-root-alt" style="color:var(--warning)"></i><span>Integration</span>
+        </button>
+      </div>
+    </div>
+  `;
+  document.getElementById('headerSubtitle').textContent = 'Upload NCERTs & start asking!';
+}
+
+function renderChat(chatId) {
+  const chat = State.chats[chatId];
+  if (!chat) { showWelcome(); return; }
+
+  const area = document.getElementById('chatArea');
+  area.innerHTML = '';
+  document.getElementById('headerSubtitle').textContent = chat.title;
+
+  if (chat.messages.length === 0) {
+    showWelcome();
+    return;
+  }
+
+  for (const msg of chat.messages) {
+    appendMessageDOM(msg);
+  }
+
+  scrollToBottom();
+}
+
+function appendMessageDOM(msg) {
+  const area = document.getElementById('chatArea');
+
+  // Remove welcome if present
+  const welcome = document.getElementById('welcomeScreen');
+  if (welcome) welcome.remove();
+
+  const div = document.createElement('div');
+  div.className = `message ${msg.role} animate-in`;
+
+  if (msg.role === 'user') {
+    div.innerHTML = `
+      <div class="message-avatar"><i class="fas fa-user"></i></div>
+      <div class="message-bubble"><p>${escapeHTML(msg.content)}</p></div>
+    `;
+  } else {
+    const rendered = renderAIContent(msg.content);
+    div.innerHTML = `
+      <div class="message-avatar"><i class="fas fa-robot"></i></div>
+      <div class="message-bubble">
+        ${msg.ncertRefs ? msg.ncertRefs.map(r => `<span class="ncert-ref"><i class="fas fa-book"></i>${r}</span>`).join('') : ''}
+        <div class="message-content">${rendered}</div>
+        <div class="message-actions">
+          <button class="msg-action-btn" onclick="copyMessage(this, \`${escapeForAttr(msg.content)}\`)"><i class="fas fa-copy"></i> Copy</button>
+          <button class="msg-action-btn" onclick="regenerateMessage()"><i class="fas fa-redo"></i> Retry</button>
+        </div>
+      </div>
+    `;
+  }
+
+  area.appendChild(div);
+
+  // Render math
+  if (msg.role === 'assistant') {
+    const contentEl = div.querySelector('.message-content');
+    if (contentEl) {
+      renderMathInElement(contentEl, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\[', right: '\\]', display: true },
+          { left: '\\(', right: '\\)', display: false }
+        ],
+        throwOnError: false
+      });
+    }
+  }
+}
+
+// ===== CONTENT RENDERING =====
+function renderAIContent(text) {
+  // Process chemistry structures before markdown
+  let processed = processChemStructures(text);
+
+  // Parse markdown
+  marked.setOptions({
+    breaks: true,
+    gfm: true,
+    headerIds: false,
+    mangle: false
+  });
+
+  let html = marked.parse(processed);
+  return html;
+}
+
+// ===== CHEMISTRY STRUCTURE RENDERING =====
+function processChemStructures(text) {
+  // Detect chemical formulas and IUPAC names, render structures
+  // Pattern: [STRUCTURE: IUPAC_NAME] or [CHEM: formula]
+  text = text.replace(/\[STRUCTURE:\s*(.+?)\]/gi, (match, name) => {
+    return generateChemStructure(name.trim());
+  });
+
+  // Auto-detect common organic compounds by IUPAC names
+  const iupacPatterns = [
+    /\b(methane|ethane|propane|butane|pentane|hexane|heptane|octane|nonane|decane)\b/gi,
+    /\b(methanol|ethanol|propanol|butanol|phenol)\b/gi,
+    /\b(methanal|ethanal|propanal|butanal|formaldehyde|acetaldehyde)\b/gi,
+    /\b(methanoic acid|ethanoic acid|propanoic acid|acetic acid|formic acid)\b/gi,
+    /\b(methanone|ethanone|propanone|butanone|acetone)\b/gi,
+    /\b(ethene|propene|butene|ethylene|propylene)\b/gi,
+    /\b(ethyne|propyne|butyne|acetylene)\b/gi,
+    /\b(benzene|toluene|aniline|nitrobenzene|chlorobenzene|phenol)\b/gi,
+    /\b(glucose|fructose|sucrose)\b/gi,
+  ];
+
+  // We'll add inline structure markers that won't break markdown
+  for (const pattern of iupacPatterns) {
+    text = text.replace(pattern, (match) => {
+      return match + ` <chem-tag data-name="${match.toLowerCase()}"></chem-tag>`;
+    });
+  }
+
+  return text;
+}
+
+function generateChemStructure(name) {
+  const svg = drawMolecule(name.toLowerCase());
+  if (!svg) return `**[${name}]**`;
+  return `<div class="chem-structure">${svg}<span class="chem-structure-label">${name}</span></div>`;
+}
+
+// ===== MOLECULAR DRAWING ENGINE =====
+function drawMolecule(name) {
+  const molecules = {
+    // Alkanes
+    'methane': { atoms: [{e:'C',x:80,y:50},{e:'H',x:40,y:20},{e:'H',x:120,y:20},{e:'H',x:40,y:80},{e:'H',x:120,y:80}], bonds: [[0,1,1],[0,2,1],[0,3,1],[0,4,1]] },
+    'ethane': { atoms: [{e:'C',x:60,y:50},{e:'C',x:140,y:50},{e:'H',x:30,y:20},{e:'H',x:30,y:80},{e:'H',x:60,y:10},{e:'H',x:170,y:20},{e:'H',x:170,y:80},{e:'H',x:140,y:10}], bonds: [[0,1,1],[0,2,1],[0,3,1],[0,4,1],[1,5,1],[1,6,1],[1,7,1]] },
+    'propane': { atoms: [{e:'C',x:40,y:50},{e:'C',x:110,y:50},{e:'C',x:180,y:50},{e:'H',x:15,y:20},{e:'H',x:15,y:80},{e:'H',x:40,y:10},{e:'H',x:110,y:10},{e:'H',x:110,y:90},{e:'H',x:205,y:20},{e:'H',x:205,y:80},{e:'H',x:180,y:10}], bonds: [[0,1,1],[1,2,1],[0,3,1],[0,4,1],[0,5,1],[1,6,1],[1,7,1],[2,8,1],[2,9,1],[2,10,1]] },
+    'butane': { atoms: [{e:'CH₃',x:30,y:50},{e:'CH₂',x:90,y:50},{e:'CH₂',x:150,y:50},{e:'CH₃',x:210,y:50}], bonds: [[0,1,1],[1,2,1],[2,3,1]] },
+    'pentane': { atoms: [{e:'CH₃',x:25,y:50},{e:'CH₂',x:75,y:50},{e:'CH₂',x:125,y:50},{e:'CH₂',x:175,y:50},{e:'CH₃',x:225,y:50}], bonds: [[0,1,1],[1,2,1],[2,3,1],[3,4,1]] },
+    'hexane': { atoms: [{e:'CH₃',x:20,y:50},{e:'CH₂',x:60,y:50},{e:'CH₂',x:100,y:50},{e:'CH₂',x:140,y:50},{e:'CH₂',x:180,y:50},{e:'CH₃',x:220,y:50}], bonds: [[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1]] },
+
+    // Alkenes
+    'ethene': { atoms: [{e:'C',x:70,y:50},{e:'C',x:150,y:50},{e:'H',x:35,y:20},{e:'H',x:35,y:80},{e:'H',x:185,y:20},{e:'H',x:185,y:80}], bonds: [[0,1,2],[0,2,1],[0,3,1],[1,4,1],[1,5,1]] },
+    'ethylene': { atoms: [{e:'C',x:70,y:50},{e:'C',x:150,y:50},{e:'H',x:35,y:20},{e:'H',x:35,y:80},{e:'H',x:185,y:20},{e:'H',x:185,y:80}], bonds: [[0,1,2],[0,2,1],[0,3,1],[1,4,1],[1,5,1]] },
+    'propene': { atoms: [{e:'CH₃',x:30,y:50},{e:'CH',x:100,y:50},{e:'CH₂',x:170,y:50}], bonds: [[0,1,1],[1,2,2]] },
+    'propylene': { atoms: [{e:'CH₃',x:30,y:50},{e:'CH',x:100,y:50},{e:'CH₂',x:170,y:50}], bonds: [[0,1,1],[1,2,2]] },
+
+    // Alkynes
+    'ethyne': { atoms: [{e:'C',x:70,y:50},{e:'C',x:150,y:50},{e:'H',x:30,y:50},{e:'H',x:190,y:50}], bonds: [[0,1,3],[0,2,1],[1,3,1]] },
+    'acetylene': { atoms: [{e:'C',x:70,y:50},{e:'C',x:150,y:50},{e:'H',x:30,y:50},{e:'H',x:190,y:50}], bonds: [[0,1,3],[0,2,1],[1,3,1]] },
+
+    // Alcohols
+    'methanol': { atoms: [{e:'CH₃',x:50,y:50},{e:'OH',x:130,y:50}], bonds: [[0,1,1]] },
+    'ethanol': { atoms: [{e:'CH₃',x:30,y:50},{e:'CH₂',x:100,y:50},{e:'OH',x:170,y:50}], bonds: [[0,1,1],[1,2,1]] },
+    'propanol': { atoms: [{e:'CH₃',x:25,y:50},{e:'CH₂',x:80,y:50},{e:'CH₂',x:135,y:50},{e:'OH',x:195,y:50}], bonds: [[0,1,1],[1,2,1],[2,3,1]] },
+    'phenol': { atoms: [{e:'',x:110,y:25,ring:true},{e:'OH',x:165,y:10}], bonds: [], benzene: {cx:110,cy:55,r:30}, ohAt: {x:140,y:25} },
+
+    // Aldehydes
+    'methanal': { atoms: [{e:'H',x:30,y:50},{e:'C',x:80,y:50},{e:'H',x:80,y:95},{e:'O',x:130,y:20}], bonds: [[0,1,1],[1,2,1],[1,3,2]] },
+    'formaldehyde': { atoms: [{e:'H',x:30,y:50},{e:'C',x:80,y:50},{e:'H',x:80,y:95},{e:'O',x:130,y:20}], bonds: [[0,1,1],[1,2,1],[1,3,2]] },
+    'ethanal': { atoms: [{e:'CH₃',x:30,y:50},{e:'C',x:100,y:50},{e:'O',x:150,y:15},{e:'H',x:100,y:95}], bonds: [[0,1,1],[1,2,2],[1,3,1]] },
+    'acetaldehyde': { atoms: [{e:'CH₃',x:30,y:50},{e:'C',x:100,y:50},{e:'O',x:150,y:15},{e:'H',x:100,y:95}], bonds: [[0,1,1],[1,2,2],[1,3,1]] },
+
+    // Ketones
+    'propanone': { atoms: [{e:'CH₃',x:30,y:50},{e:'C',x:100,y:50},{e:'CH₃',x:170,y:50},{e:'O',x:100,y:10}], bonds: [[0,1,1],[1,2,1],[1,3,2]] },
+    'acetone': { atoms: [{e:'CH₃',x:30,y:50},{e:'C',x:100,y:50},{e:'CH₃',x:170,y:50},{e:'O',x:100,y:10}], bonds: [[0,1,1],[1,2,1],[1,3,2]] },
+
+    // Carboxylic acids
+    'methanoic acid': { atoms: [{e:'H',x:25,y:50},{e:'C',x:75,y:50},{e:'O',x:125,y:15},{e:'O',x:125,y:85},{e:'H',x:160,y:85}], bonds: [[0,1,1],[1,2,2],[1,3,1],[3,4,1]] },
+    'formic acid': { atoms: [{e:'H',x:25,y:50},{e:'C',x:75,y:50},{e:'O',x:125,y:15},{e:'O',x:125,y:85},{e:'H',x:160,y:85}], bonds: [[0,1,1],[1,2,2],[1,3,1],[3,4,1]] },
+    'ethanoic acid': { atoms: [{e:'CH₃',x:30,y:50},{e:'C',x:100,y:50},{e:'O',x:155,y:15},{e:'O',x:155,y:85},{e:'H',x:190,y:85}], bonds: [[0,1,1],[1,2,2],[1,3,1],[3,4,1]] },
+    'acetic acid': { atoms: [{e:'CH₃',x:30,y:50},{e:'C',x:100,y:50},{e:'O',x:155,y:15},{e:'O',x:155,y:85},{e:'H',x:190,y:85}], bonds: [[0,1,1],[1,2,2],[1,3,1],[3,4,1]] },
+
+    // Benzene & aromatics
+    'benzene': { atoms: [], bonds: [], benzene: {cx:100,cy:55,r:35} },
+    'toluene': { atoms: [{e:'CH₃',x:100,y:-5}], bonds: [], benzene: {cx:100,cy:55,r:35}, attachTop: true },
+    'aniline': { atoms: [{e:'NH₂',x:100,y:-5}], bonds: [], benzene: {cx:100,cy:55,r:35}, attachTop: true },
+    'nitrobenzene': { atoms: [{e:'NO₂',x:100,y:-5}], bonds: [], benzene: {cx:100,cy:55,r:35}, attachTop: true },
+    'chlorobenzene': { atoms: [{e:'Cl',x:100,y:-5}], bonds: [], benzene: {cx:100,cy:55,r:35}, attachTop: true },
+  };
+
+  const mol = molecules[name];
+  if (!mol) return null;
+
+  let w = 240, h = 110;
+  let svgContent = '';
+
+  // Draw benzene ring
+  if (mol.benzene) {
+    const { cx, cy, r } = mol.benzene;
+    const hexPoints = [];
+    for (let i = 0; i < 6; i++) {
+      const angle = (Math.PI / 3) * i - Math.PI / 2;
+      hexPoints.push({
+        x: cx + r * Math.cos(angle),
+        y: cy + r * Math.sin(angle)
+      });
+    }
+    // Outer hexagon
+    let hexPath = hexPoints.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ',' + p.y).join(' ') + ' Z';
+    svgContent += `<path d="${hexPath}" fill="none" stroke="#333" stroke-width="2"/>`;
+    // Inner circle (delocalization)
+    svgContent += `<circle cx="${cx}" cy="${cy}" r="${r * 0.55}" fill="none" stroke="#333" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+
+    // Attachment
+    if (mol.attachTop) {
+      svgContent += `<line x1="${cx}" y1="${cy - r}" x2="${cx}" y2="${cy - r - 18}" stroke="#333" stroke-width="2"/>`;
+    }
+    if (mol.ohAt) {
+      svgContent += `<line x1="${hexPoints[0].x}" y1="${hexPoints[0].y}" x2="${mol.ohAt.x + 10}" y2="${mol.ohAt.y}" stroke="#333" stroke-width="2"/>`;
+    }
+  }
+
+  // Draw bonds
+  for (const bond of mol.bonds) {
+    const a1 = mol.atoms[bond[0]];
+    const a2 = mol.atoms[bond[1]];
+    const order = bond[2] || 1;
+
+    if (order === 1) {
+      svgContent += `<line x1="${a1.x}" y1="${a1.y}" x2="${a2.x}" y2="${a2.y}" stroke="#333" stroke-width="2"/>`;
+    } else if (order === 2) {
+      const dx = a2.x - a1.x, dy = a2.y - a1.y;
+      const len = Math.sqrt(dx * dx + dy * dy);
+      const nx = -dy / len * 3, ny = dx / len * 3;
+      svgContent += `<line x1="${a1.x + nx}" y1="${a1.y + ny}" x2="${a2.x + nx}" y2="${a2.y + ny}" stroke="#333" stroke-width="2"/>`;
+      svgContent += `<line x1="${a1.x - nx}" y1="${a1.y - ny}" x2="${a2.x - nx}" y2="${a2.y - ny}" stroke="#333" stroke-width="2"/>`;
+    } else if (order === 3) {
+      const dx = a2.x - a1.x, dy = a2.y - a1.y;
+      const len = Math.sqrt(dx * dx + dy * dy);
+      const nx = -dy / len * 4, ny = dx / len * 4;
+      svgContent += `<line x1="${a1.x}" y1="${a1.y}" x2="${a2.x}" y2="${a2.y}" stroke="#333" stroke-width="2"/>`;
+      svgContent += `<line x1="${a1.x + nx}" y1="${a1.y + ny}" x2="${a2.x + nx}" y2="${a2.y + ny}" stroke="#333" stroke-width="2"/>`;
+      svgContent += `<line x1="${a1.x - nx}" y1="${a1.y - ny}" x2="${a2.x - nx}" y2="${a2.y - ny}" stroke="#333" stroke-width="2"/>`;
+    }
+  }
+
+  // Draw atoms
+  for (const atom of mol.atoms) {
+    if (atom.e === '') continue;
+    const isSpecial = ['O', 'N', 'Cl', 'Br', 'S'].some(s => atom.e.includes(s));
+    const color = atom.e.includes('O') ? '#e74c3c' :
+                  atom.e.includes('N') ? '#3498db' :
+                  atom.e.includes('Cl') || atom.e.includes('Br') ? '#27ae60' :
+                  '#333';
+    const bgW = atom.e.length * 8 + 6;
+    svgContent += `<rect x="${atom.x - bgW/2}" y="${atom.y - 8}" width="${bgW}" height="16" rx="3" fill="white"/>`;
+    svgContent += `<text x="${atom.x}" y="${atom.y + 4}" text-anchor="middle" font-size="12" font-weight="bold" font-family="Inter, sans-serif" fill="${color}">${atom.e}</text>`;
+  }
+
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:0 auto;">${svgContent}</svg>`;
+}
+
+// Post-render: replace <chem-tag> with structures
+function postProcessChemTags(container) {
+  const tags = container.querySelectorAll('chem-tag');
+  tags.forEach(tag => {
+    const name = tag.getAttribute('data-name');
+    const svg = drawMolecule(name);
+    if (svg) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'chem-structure';
+      wrapper.innerHTML = svg + `<span class="chem-structure-label">${name}</span>`;
+      tag.replaceWith(wrapper);
+    } else {
+      tag.remove();
+    }
+  });
+}
+
+// ===== MESSAGE HANDLING =====
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text || State.isGenerating) return;
+
+  // Validate API setup
+  const { provider, openrouterKey, geminiKey, groqKey } = State.settings;
+  if (provider === 'openrouter' && !openrouterKey) {
+    showToast('Please add OpenRouter API key in Settings', 'error');
+    return;
+  }
+  if (provider === 'gemini' && !geminiKey) {
+    showToast('Please add Gemini API key in Settings', 'error');
+    return;
+  }
+  if (provider === 'groq' && !groqKey) {
+    showToast('Please add Groq API key in Settings', 'error');
+    return;
+  }
+
+  // Create chat if needed
+  if (!State.currentChatId || !State.chats[State.currentChatId]) {
+    const id = 'chat_' + Date.now();
+    State.chats[id] = { id, title: text.substring(0, 50), messages: [], created: Date.now() };
+    State.currentChatId = id;
+  }
+
+  const chat = State.chats[State.currentChatId];
+
+  // Update title if first message
+  if (chat.messages.length === 0) {
+    chat.title = text.substring(0, 50);
+    document.getElementById('headerSubtitle').textContent = chat.title;
+  }
+
+  // Add user message
+  const userMsg = { role: 'user', content: text };
+  chat.messages.push(userMsg);
+  appendMessageDOM(userMsg);
+  input.value = '';
+  autoResize(input);
+  scrollToBottom();
+  saveState();
+  renderHistory();
+
+  // Search NCERTs
+  const ncertResults = searchNCERTs(text);
+
+  // Build context
+  let ncertContext = '';
+  let ncertRefs = [];
+  if (ncertResults.length > 0) {
+    ncertContext = '\n\n--- NCERT REFERENCE CONTENT ---\n';
+    for (const result of ncertResults) {
+      ncertContext += `\n[From: ${result.ncertName}, Page ${result.page}]\n${result.text}\n`;
+      const refStr = `${result.ncertName} p.${result.page}`;
+      if (!ncertRefs.includes(refStr)) ncertRefs.push(refStr);
+    }
+    ncertContext += '\n--- END NCERT CONTENT ---\n';
+  }
+
+  // Show typing
+  State.isGenerating = true;
+  updateSendButton();
+  showTyping();
+
+  // Build system prompt
+  let systemPrompt = `You are an expert NCERT Study Assistant for Indian students. You help with questions from NCERT textbooks (Classes 6-12).
+
+IMPORTANT INSTRUCTIONS:
+1. Give thorough, detailed answers based on NCERT content when provided.
+2. Use LaTeX math notation: inline with $...$ and display with $$...$$
+3. For complex equations, always simplify step by step.
+4. When explaining chemistry organic structures, use the marker [STRUCTURE: IUPAC_NAME] to display molecular structures. For example: [STRUCTURE: ethanol] or [STRUCTURE: benzene]
+5. Always mention which chapter/topic the answer relates to.
+6. Use markdown formatting: **bold**, bullet points, tables when helpful.
+7. Be encouraging and student-friendly.
+8. If NCERT content is provided, reference it specifically.
+
+${State.settings.systemPrompt ? 'Additional instructions: ' + State.settings.systemPrompt : ''}`;
+
+  // Build messages for API
+  const apiMessages = [{ role: 'system', content: systemPrompt }];
+
+  // Add conversation history (last 10 messages)
+  const historyMsgs = chat.messages.slice(-11, -1);
+  for (const m of historyMsgs) {
+    apiMessages.push({ role: m.role, content: m.content });
+  }
+
+  // Add current message with NCERT context
+  apiMessages.push({
+    role: 'user',
+    content: text + ncertContext
+  });
+
+  try {
+    State.abortController = new AbortController();
+    let response = '';
+
+    if (provider === 'openrouter') {
+      response = await callOpenRouter(apiMessages, State.abortController.signal);
+    } else if (provider === 'gemini') {
+      response = await callGemini(apiMessages, State.abortController.signal);
+    } else if (provider === 'groq') {
+      response = await callGroq(apiMessages, State.abortController.signal);
+    }
+
+    removeTyping();
+
+    const assistantMsg = { role: 'assistant', content: response, ncertRefs: ncertRefs.length > 0 ? ncertRefs : null };
+    chat.messages.push(assistantMsg);
+    appendMessageDOM(assistantMsg);
+
+    // Post-process chemistry tags
+    const lastMsg = document.querySelector('.message:last-child .message-content');
+    if (lastMsg) postProcessChemTags(lastMsg);
+
+    scrollToBottom();
+    saveState();
+
+  } catch (err) {
+    removeTyping();
+    if (err.name === 'AbortError') {
+      showToast('Generation stopped', 'info');
+    } else {
+      console.error('API Error:', err);
+      const errorMsg = { role: 'assistant', content: `⚠️ **Error:** ${err.message}\n\nPlease check your API key and settings.` };
+      chat.messages.push(errorMsg);
+      appendMessageDOM(errorMsg);
+      showToast('API Error: ' + err.message, 'error');
+    }
+    saveState();
+  }
+
+  State.isGenerating = false;
+  State.abortController = null;
+  updateSendButton();
+}
+
+// ===== API CALLS =====
+async function callOpenRouter(messages, signal) {
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${State.settings.openrouterKey}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': window.location.href,
+      'X-Title': 'NCERT AI Study Assistant'
+    },
+    body: JSON.stringify({
+      model: State.settings.openrouterModel,
+      messages: messages,
+      max_tokens: 4096,
+      temperature: 0.7
+    }),
+    signal
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  return data.choices[0].message.content;
+}
+
+async function callGemini(messages, signal) {
+  const systemMsg = messages.find(m => m.role === 'system');
+  const chatMsgs = messages.filter(m => m.role !== 'system');
+
+  const contents = chatMsgs.map(m => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.content }]
+  }));
+
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${State.settings.geminiModel}:generateContent?key=${State.settings.geminiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system_instruction: systemMsg ? { parts: [{ text: systemMsg.content }] } : undefined,
+      contents: contents,
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 4096
+      }
+    }),
+    signal
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  if (data.candidates && data.candidates[0]) {
+    return data.candidates[0].content.parts[0].text;
+  }
+  throw new Error('No response from Gemini');
+}
+
+async function callGroq(messages, signal) {
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${State.settings.groqKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: State.settings.groqModel,
+      messages: messages,
+      max_tokens: 4096,
+      temperature: 0.7
+    }),
+    signal
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  return data.choices[0].message.content;
+}
+
+// ===== UI HELPERS =====
+function showTyping() {
+  const area = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.className = 'typing-indicator';
+  div.id = 'typingIndicator';
+  div.innerHTML = `
+    <div class="message-avatar" style="background:linear-gradient(135deg,var(--primary),var(--accent));color:white;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px"><i class="fas fa-robot"></i></div>
+    <div class="typing-dots"><span></span><span></span><span></span></div>
+  `;
+  area.appendChild(div);
+  scrollToBottom();
+}
+
+function removeTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+function updateSendButton() {
+  const btn = document.getElementById('sendBtn');
+  if (State.isGenerating) {
+    btn.innerHTML = '<i class="fas fa-stop"></i>';
+    btn.className = 'send-btn stop';
+    btn.onclick = () => {
+      if (State.abortController) State.abortController.abort();
+      State.isGenerating = false;
+      updateSendButton();
+      removeTyping();
+    };
+  } else {
+    btn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+    btn.className = 'send-btn';
+    btn.onclick = sendMessage;
+  }
+}
+
+function scrollToBottom() {
+  const area = document.getElementById('chatArea');
+  requestAnimationFrame(() => {
+    area.scrollTop = area.scrollHeight;
+  });
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKeyDown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function quickAsk(text) {
+  document.getElementById('chatInput').value = text;
+  sendMessage();
+}
+
+function copyMessage(btn, text) {
+  // Decode escaped text
+  const decoded = text.replace(/\\n/g, '\n').replace(/\\`/g, '`').replace(/\\\\/g, '\\');
+  navigator.clipboard.writeText(decoded).then(() => {
+    btn.classList.add('copied');
+    btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+    }, 2000);
+  });
+}
+
+function regenerateMessage() {
+  const chat = State.chats[State.currentChatId];
+  if (!chat || chat.messages.length < 2) return;
+
+  // Remove last assistant message
+  chat.messages.pop();
+  saveState();
+  renderChat(State.currentChatId);
+
+  // Re-send the last user message
+  const lastUserMsg = chat.messages[chat.messages.length - 1];
+  if (lastUserMsg && lastUserMsg.role === 'user') {
+    chat.messages.pop(); // Remove so sendMessage re-adds it
+    document.getElementById('chatInput').value = lastUserMsg.content;
+    sendMessage();
+  }
+}
+
+function exportChats() {
+  const data = JSON.stringify(State.chats, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'ncert_chats_' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Chats exported!', 'success');
+}
+
+function clearAllData() {
+  if (confirm('Are you sure? This will delete ALL chats, PDFs, and settings.')) {
+    localStorage.clear();
+    location.reload();
+  }
+}
+
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle';
+  toast.innerHTML = `<i class="fas fa-${icon}"></i> ${msg}`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(-10px)';
+    toast.style.transition = 'all 0.3s';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+function escapeHTML(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function escapeForAttr(str) {
+  return str.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$').replace(/\n/g, '\\n');
+}
+
+// Prevent body scroll on mobile
+document.body.addEventListener('touchmove', e => {
+  const chatArea = document.getElementById('chatArea');
+  const sidebar = document.getElementById('sidebar');
+  if (!chatArea.contains(e.target) && !sidebar.contains(e.target) &&
+      !e.target.closest('.settings-body') && !e.target.closest('.library-body') &&
+      !e.target.closest('.history-list')) {
+    // Allow scrolling only in scrollable areas
+  }
+}, { passive: true });
+</script>
+</body>
+</html>
